@@ -6,6 +6,7 @@
 
 Terraform module which creates cost related resources on AWS.
 
+- [cost-anomaly-monitor](./modules/cost-anomaly-monitor)
 - [cur-report](./modules/cur-report)
 - [elasticache-reserved-instance](./modules/elasticache-reserved-instance)
 - [rds-reserved-instance](./modules/rds-reserved-instance)
@@ -16,6 +17,8 @@ Terraform module which creates cost related resources on AWS.
 
 Terraform Modules from [this package](https://github.com/tedilabs/terraform-aws-cost) were written to manage the following AWS Services with Terraform.
 
+- **AWS Cost Anomaly Detection**
+  - Cost Monitor (AWS Managed / Customer Managed)
 - **AWS CUR (Cost and Usage Report)**
   - Report
 - **AWS ElastiCache**
@@ -27,6 +30,25 @@ Terraform Modules from [this package](https://github.com/tedilabs/terraform-aws-
 
 
 ## Usage
+
+### AWS Cost Anomaly Detection
+
+```tf
+module "cost_anomaly_monitor" {
+  source  = "tedilabs/cost/aws//modules/cost-anomaly-monitor"
+  version = "~> 0.4.0"
+
+  name = "example-team-monitor"
+  type = "CUSTOMER_MANAGED"
+
+  specification = {
+    tags = {
+      key    = "Team"
+      values = ["platform", "data"]
+    }
+  }
+}
+```
 
 ### AWS CUR (Cost and Usage Report)
 
@@ -80,6 +102,10 @@ module "elasticache_reserved_instance" {
 
 
 ## Examples
+
+### AWS Cost Anomaly Detection
+
+- [Cost Monitor: AWS services and cost allocation tags](./examples/cost-anomaly-monitor-simple)
 
 ### AWS CUR (Cost and Usage Report)
 
