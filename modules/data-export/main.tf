@@ -15,19 +15,10 @@ locals {
 }
 
 locals {
-  compression_formats = {
-    "GZIP" = {
-      format      = "TEXT_OR_CSV"
-      compression = "GZIP"
-    }
-    "ZIP" = {
-      format      = "TEXT_OR_CSV"
-      compression = "ZIP"
-    }
-    "PARQUET" = {
-      format      = "PARQUET"
-      compression = "PARQUET"
-    }
+  format = {
+    "ZIP"     = "TEXT_OR_CSV"
+    "GZIP"    = "TEXT_OR_CSV"
+    "PARQUET" = "PARQUET"
   }
 }
 
@@ -36,11 +27,7 @@ locals {
 # Billing View
 ###################################################
 
-# INFO: The primary billing view of the current account is used by default. The
-# lookups depend only on `table`, so that their `count` is known during plan even
-# when `billing_view` is not. A provided `billing_view` always takes precedence
-# over the lookups, so a module-level `depends_on` which defers the lookups does
-# not change the billing view.
+# INFO: The lookups depend only on `table`, so that their count is known during plan.
 locals {
   billing_view_lookup_enabled = var.table == "COST_AND_USAGE_REPORT"
 }
@@ -68,21 +55,10 @@ locals {
 # Data Export
 ###################################################
 
-# INFO: Table configurations are verified from the Data Exports table dictionary.
-# - https://docs.aws.amazon.com/cur/latest/userguide/table-dictionary-cur2.html
-# - https://docs.aws.amazon.com/cur/latest/userguide/table-dictionary-focus-1-0-aws.html
-# - https://docs.aws.amazon.com/cur/latest/userguide/table-dictionary-focus-1-2-aws.html
-# - https://docs.aws.amazon.com/cur/latest/userguide/table-dictionary-cor.html
-# - https://docs.aws.amazon.com/cur/latest/userguide/table-dictionary-cur-dashboard.html
-# - https://docs.aws.amazon.com/cur/latest/userguide/table-dictionary-carbon-emissions.html
-# `BILLING_VIEW_ARN` of `COST_AND_USAGE_REPORT` is required by the AWS provider in
-# addition to the documented configurations.
+# INFO: https://docs.aws.amazon.com/cur/latest/userguide/table-dictionary.html
 locals {
-  # The query is built only from the validated table name and column names.
   query_statement = "SELECT ${join(", ", var.columns)} FROM ${var.table}"
 
-  # Every configuration of the table is always rendered. `table_configurations`
-  # is an Optional+Computed attribute, and any difference forces a new export.
   table_configurations = {
     "COST_AND_USAGE_REPORT" = {
       "TIME_GRANULARITY"                      = var.cur.time_granularity
@@ -115,7 +91,6 @@ resource "aws_bcmdataexports_export" "this" {
     name        = var.name
     description = var.description
 
-
     ## Content
     data_query {
       query_statement = local.query_statement
@@ -123,7 +98,6 @@ resource "aws_bcmdataexports_export" "this" {
         (var.table) = local.table_configurations[var.table]
       }
     }
-
 
     ## Delivery Destination
     destination_configurations {
@@ -134,13 +108,12 @@ resource "aws_bcmdataexports_export" "this" {
 
         s3_output_configurations {
           output_type = "CUSTOM"
-          format      = local.compression_formats[var.compression_format].format
-          compression = local.compression_formats[var.compression_format].compression
+          format      = local.format[var.compression_format]
+          compression = var.compression_format
           overwrite   = var.versioning_strategy
         }
       }
     }
-
 
     ## Delivery Options
     refresh_cadence {

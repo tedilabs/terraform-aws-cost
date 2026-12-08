@@ -111,9 +111,6 @@ run "focus_1_2" {
     })
     error_message = "Only the FOCUS 1.2 table configurations must be rendered for `FOCUS_1_2_AWS`."
   }
-  # INFO: `data.aws_partition.this` shares the same `count`. It is not referenced
-  # because its deprecated `id` attribute crashes Terraform when a failed assertion
-  # is rendered.
   assert {
     condition     = length(data.aws_caller_identity.this) == 0 && output.billing_view == null
     error_message = "The billing view must not be looked up for a table other than `COST_AND_USAGE_REPORT`."
@@ -155,11 +152,6 @@ run "empty_configuration" {
   }
 }
 
-
-###################################################
-# Billing View Validation
-###################################################
-
 run "reject_custom_billing_view" {
   command = plan
   variables {
@@ -176,4 +168,27 @@ run "reject_billing_view_on_non_cur_table" {
     billing_view = "arn:aws:billing::123456789012:billingview/primary"
   }
   expect_failures = [var.billing_view]
+}
+
+run "reject_split_cost_allocation_data_on_billing_group_view" {
+  command = plan
+  variables {
+    billing_view = "arn:aws:billing::123456789012:billingview/billing-group-111122223333"
+    cur = {
+      split_cost_allocation_data_enabled = true
+    }
+  }
+  expect_failures = [var.cur]
+}
+
+run "reject_invalid_filter" {
+  command = plan
+  variables {
+    table   = "COST_OPTIMIZATION_RECOMMENDATIONS"
+    columns = ["recommendation_id"]
+    cost_optimization_recommendations = {
+      filter = "[]"
+    }
+  }
+  expect_failures = [var.cost_optimization_recommendations]
 }

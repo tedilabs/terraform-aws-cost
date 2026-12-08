@@ -58,11 +58,8 @@ output "delivery_s3_bucket" {
 }
 
 output "compression_format" {
-  description = "The compression type and file format of the data export."
-  value = {
-    for k, v in local.compression_formats :
-    v.compression => k
-  }[aws_bcmdataexports_export.this.export[0].destination_configurations[0].s3_destination[0].s3_output_configurations[0].compression]
+  description = "The compression format that AWS uses for the data export."
+  value       = aws_bcmdataexports_export.this.export[0].destination_configurations[0].s3_destination[0].s3_output_configurations[0].compression
 }
 
 output "versioning_strategy" {
