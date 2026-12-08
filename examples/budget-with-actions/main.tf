@@ -16,26 +16,11 @@ module "budget" {
   type      = "COST"
   time_unit = "MONTHLY"
 
+
+  ## Limit
   limit = {
     amount = 500
     unit   = "USD"
-  }
-
-
-  ## Scope
-  metric = "UNBLENDED_COST"
-  filter = {
-    dimensions = [
-      {
-        key    = "SERVICE"
-        values = ["Amazon Elastic Compute Cloud - Compute"]
-      },
-      {
-        key     = "RECORD_TYPE"
-        values  = ["Credit", "Refund"]
-        negated = true
-      },
-    ]
   }
 
 

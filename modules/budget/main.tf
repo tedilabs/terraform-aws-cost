@@ -15,11 +15,6 @@ locals {
 }
 
 locals {
-  # INFO: The capabilities of each budget type.
-  # - `family`: `COST_USAGE` budgets support `limit`, `planned_limits`, `auto_adjust`,
-  #   `metric` and `actions`. `RI_SP` budgets always have a fixed limit of `100` percent.
-  # - `filter`: `EXPRESSION` renders `filter_expression` and `metrics`, `SERVICE` renders
-  #   a single `Service` cost filter, and `NONE` renders no filter.
   types = {
     "COST" = {
       family             = "COST_USAGE"
@@ -109,17 +104,11 @@ locals {
   )
   filter_expression_enabled = local.type.filter == "EXPRESSION" && length(local.filter_conditions) > 0
 
-  # INFO: The filter which is rendered for the budget, as `filter` of `types`. The cost and
-  # usage budgets without any condition in `filter` render no filter.
   filter_mode = (local.type.filter == "EXPRESSION" && !local.filter_expression_enabled
     ? "NONE"
     : local.type.filter
   )
 
-  # INFO: A filter expression has exactly one root. A single condition is the root itself,
-  # and multiple conditions are combined with `and` (at least 2 operands). A negated
-  # condition is wrapped with `not`. The deepest expression is `and` > `not` > condition,
-  # which is within the nesting depth limit of AWS Budgets.
   filter_root_conditions = (local.filter_expression_enabled && length(local.filter_conditions) == 1
     ? local.filter_conditions
     : []
@@ -135,11 +124,7 @@ locals {
 # Budget
 ###################################################
 
-# INFO: The provider updates `budget_type` in place, but `cost_filter`, `cost_types`,
-# `limit_amount`, `limit_unit` and `time_period_start` are optional and computed, so their
-# values in the state are sent again when they are omitted from the configuration. The
-# budget and its actions are replaced when `type` or the rendered filter (`filter_mode`)
-# changes, so that the values of the previous type or filter are never sent again.
+# INFO: The provider sends stale computed values when `type` or the filter mode changes in place.
 resource "terraform_data" "replace_trigger" {
   input = {
     type   = var.type
@@ -151,23 +136,17 @@ resource "terraform_data" "replace_trigger" {
 # - `account_id`
 # - `cost_types`
 # - `name_prefix`
-# INFO: `cost_filter` is only used internally for the `Service` filter of `RI_UTILIZATION`
-# and `RI_COVERAGE` budgets, as the acceptance tests of the provider do.
 resource "aws_budgets_budget" "this" {
   name        = var.name
   budget_type = var.type
-
 
   ## Period
   time_unit         = var.time_unit
   time_period_start = var.period.start
   time_period_end   = var.period.end
 
-
   ## Limit
-  # INFO: AWS Budgets returns the amounts with at least one decimal place, for example `100.0`
-  # for `100`. The elements of the `planned_limit` set are compared with their raw amounts, so
-  # the amounts are rendered in the same way to avoid a perpetual diff.
+  # INFO: AWS returns the amounts with a decimal place, for example `100.0`.
   limit_amount = (local.type.family == "RI_SP"
     ? "100.0"
     : (var.limit != null
@@ -211,7 +190,6 @@ resource "aws_budgets_budget" "this" {
       }
     }
   }
-
 
   ## Scope
   billing_view_arn = var.billing_view
@@ -387,7 +365,6 @@ resource "aws_budgets_budget" "this" {
       values = filter.value.values
     }
   }
-
 
   ## Notifications
   dynamic "notification" {

@@ -150,8 +150,7 @@ run "savings_plans_coverage_fixed_limit" {
 }
 
 run "missing_limit" {
-  command = plan
-  # INFO: A `COST` budget requires exactly one of `limit`, `planned_limits` and `auto_adjust`.
+  command         = plan
   expect_failures = [var.limit]
 }
 
