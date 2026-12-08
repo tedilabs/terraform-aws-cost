@@ -4,6 +4,11 @@
   - any-glob-to-any-file:
     - modules/cur-report/**/*
 
+":floppy_disk: data-export":
+- changed-files:
+  - any-glob-to-any-file:
+    - modules/data-export/**/*
+
 ":floppy_disk: elasticache-reserved-instance":
 - changed-files:
   - any-glob-to-any-file:
