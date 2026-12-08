@@ -187,3 +187,42 @@ run "cost_categories_values_null" {
   }
   expect_failures = [var.specification]
 }
+
+run "tags_key_empty" {
+  command = plan
+  variables {
+    specification = {
+      tags = {
+        key    = ""
+        values = ["platform"]
+      }
+    }
+  }
+  expect_failures = [var.specification]
+}
+
+run "cost_categories_key_with_leading_space" {
+  command = plan
+  variables {
+    specification = {
+      cost_categories = {
+        key    = " Business Unit"
+        values = ["Platform"]
+      }
+    }
+  }
+  expect_failures = [var.specification]
+}
+
+run "cost_categories_key_with_invalid_character" {
+  command = plan
+  variables {
+    specification = {
+      cost_categories = {
+        key    = "Business/Unit"
+        values = ["Platform"]
+      }
+    }
+  }
+  expect_failures = [var.specification]
+}

@@ -20,14 +20,7 @@ locals {
     "CUSTOMER_MANAGED" = "CUSTOM"
   }
 
-  # INFO: The rendered JSON has the keys of the AWS SDK `Expression` struct that
-  # the AWS provider reads back as of v6.68.0, with explicit `null` values for
-  # the unset ones. It is also the input of `terraform_data.replace_trigger`, so
-  # it must stay byte-stable across module releases for the same `specification`.
-  # Otherwise, upgrading the module replaces every customer managed monitor. Do
-  # not add the keys that newer AWS SDK versions read back (e.g.
-  # `ProductAttributes`). `ignore_changes` already absorbs the differences in the
-  # value read back from AWS.
+  # INFO: Keep the rendered JSON byte-stable. It triggers the replacement of the monitor.
   specification = (var.specification != null
     ? {
       And = null
@@ -66,20 +59,15 @@ locals {
   )
 }
 
-
-###################################################
-# Anomaly Monitor
-###################################################
-
-# INFO: The monitor ignores the changes of `monitor_specification` read back from
-# AWS. Replace the monitor with this resource when the rendered specification changes.
 resource "terraform_data" "replace_trigger" {
   input = local.monitor_specification
 }
 
-# INFO: AWS managed monitors for `TAG` and `COST_CATEGORY` dimensions are not
-# supported. They require both `monitor_dimension` and `monitor_specification`,
-# which conflict with each other in the AWS provider.
+
+###################################################
+# Cost Monitor for Cost Anomaly Detection
+###################################################
+
 resource "aws_ce_anomaly_monitor" "this" {
   name = var.name
 
@@ -96,9 +84,6 @@ resource "aws_ce_anomaly_monitor" "this" {
   )
 
   lifecycle {
-    # INFO: The AWS provider compares `monitor_specification` with the JSON read
-    # back from AWS key by key, and the set of keys grows with the AWS SDK (e.g.
-    # `ProductAttributes`). Any difference would force a new monitor on every plan.
     ignore_changes = [
       monitor_specification,
     ]

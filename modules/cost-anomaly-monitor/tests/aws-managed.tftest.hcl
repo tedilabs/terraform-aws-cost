@@ -15,7 +15,7 @@ run "service_by_default" {
   command = plan
   assert {
     condition     = aws_ce_anomaly_monitor.this.monitor_type == "DIMENSIONAL" && aws_ce_anomaly_monitor.this.monitor_dimension == "SERVICE"
-    error_message = "The defaults must create a DIMENSIONAL monitor for the SERVICE dimension."
+    error_message = "The defaults must create a `DIMENSIONAL` monitor for the `SERVICE` dimension."
   }
   assert {
     condition     = aws_ce_anomaly_monitor.this.monitor_specification == null && terraform_data.replace_trigger.input == null
@@ -30,12 +30,11 @@ run "service_by_default" {
 run "linked_account" {
   command = plan
   variables {
-    type      = "AWS_MANAGED"
     dimension = "LINKED_ACCOUNT"
   }
   assert {
     condition     = aws_ce_anomaly_monitor.this.monitor_type == "DIMENSIONAL" && aws_ce_anomaly_monitor.this.monitor_dimension == "LINKED_ACCOUNT"
-    error_message = "`dimension` must be passed unchanged to a DIMENSIONAL monitor."
+    error_message = "`dimension` must be passed unchanged to a `DIMENSIONAL` monitor."
   }
   assert {
     condition     = aws_ce_anomaly_monitor.this.monitor_specification == null && terraform_data.replace_trigger.input == null
