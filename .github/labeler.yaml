@@ -1,4 +1,9 @@
 # Modules
+":floppy_disk: budget":
+- changed-files:
+  - any-glob-to-any-file:
+    - modules/budget/**/*
+
 ":floppy_disk: cur-report":
 - changed-files:
   - any-glob-to-any-file:
