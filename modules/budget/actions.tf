@@ -21,7 +21,6 @@ resource "aws_budgets_budget_action" "this" {
     action_threshold_value = each.value.threshold
   }
 
-
   ## Definition
   definition {
     dynamic "iam_action_definition" {
@@ -56,10 +55,8 @@ resource "aws_budgets_budget_action" "this" {
     }
   }
 
-
   ## Permissions
   execution_role_arn = local.execution_role
-
 
   ## Subscribers
   dynamic "subscriber" {
@@ -85,7 +82,6 @@ resource "aws_budgets_budget_action" "this" {
     each.value.tags,
   )
 
-  # INFO: The actions belong to the budget, so they are replaced together with the budget.
   lifecycle {
     replace_triggered_by = [
       terraform_data.replace_trigger,

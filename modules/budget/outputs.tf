@@ -131,16 +131,9 @@ output "actions" {
 }
 
 output "execution_role" {
-  description = <<EOF
-  The IAM role which AWS Budgets assumes to run and to reverse the budget actions. `null` if there is no action.
-    `arn` - The ARN of the IAM role.
-    `name` - The name of the IAM role. Only available for the default execution role which is created by this module.
-  EOF
+  description = "The ARN (Amazon Resource Name) of the IAM role which AWS Budgets assumes to run and to reverse the budget actions. `null` if there is no action."
   value = (length(var.actions) > 0
-    ? {
-      arn  = local.execution_role
-      name = one(module.execution_role[*].name)
-    }
+    ? local.execution_role
     : null
   )
 }

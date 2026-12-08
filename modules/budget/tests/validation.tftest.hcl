@@ -38,7 +38,6 @@ run "notification_without_subscriber" {
 run "service_catalog_associations" {
   command = plan
   variables {
-    # INFO: The same portfolio ID in different regions is a different portfolio.
     service_catalog_associations = [
       {
         name     = "portfolio"
@@ -78,4 +77,38 @@ run "duplicate_service_catalog_associations" {
     ]
   }
   expect_failures = [var.service_catalog_associations]
+}
+
+run "period_start_after_end" {
+  command = plan
+  variables {
+    period = {
+      start = "2027-01-01_00:00"
+      end   = "2026-01-01_00:00"
+    }
+  }
+  expect_failures = [var.period]
+}
+
+run "planned_limits_on_ri_budget" {
+  command = plan
+  variables {
+    type  = "RI_UTILIZATION"
+    limit = null
+    planned_limits = [
+      {
+        start  = "2026-01-01_00:00"
+        amount = 100
+      },
+    ]
+    filter = {
+      dimensions = [
+        {
+          key    = "SERVICE"
+          values = ["Amazon Relational Database Service"]
+        },
+      ]
+    }
+  }
+  expect_failures = [var.limit]
 }

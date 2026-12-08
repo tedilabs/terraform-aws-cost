@@ -1,33 +1,14 @@
-locals {
-  # INFO: The execution role is used by all actions, so the default execution role is created
-  # only when an action exists. The condition only depends on the values which are known at
-  # plan time, so that the actions can refer to the resources of the same configuration.
-  default_execution_role_enabled = (var.default_execution_role.enabled
-    && length(var.actions) > 0
-  )
+data "aws_caller_identity" "this" {}
+data "aws_partition" "this" {}
 
+locals {
+  account_id = data.aws_caller_identity.this.account_id
+  partition  = data.aws_partition.this.partition
+
+  default_execution_role_enabled = var.default_execution_role.enabled && length(var.actions) > 0
   execution_role = (local.default_execution_role_enabled
     ? one(module.execution_role[*].arn)
     : var.execution_role
-  )
-}
-
-data "aws_caller_identity" "this" {
-  count = local.default_execution_role_enabled ? 1 : 0
-}
-
-data "aws_partition" "this" {
-  count = local.default_execution_role_enabled ? 1 : 0
-}
-
-locals {
-  account_id = one(data.aws_caller_identity.this[*].account_id)
-  partition  = one(data.aws_partition.this[*].partition)
-  dns_suffix = one(data.aws_partition.this[*].dns_suffix)
-
-  execution_role_policy_actions = (local.default_execution_role_enabled
-    ? var.actions
-    : []
   )
 }
 
@@ -36,18 +17,11 @@ locals {
 # IAM Policy for Budget Actions
 ###################################################
 
-# INFO: The permissions follow the policies which AWS documents for budget actions, scoped
-# down to the policies, principals, targets and instances of the declared actions. AWS Budgets
-# uses the execution role both to run and to reverse an action, so the attach and detach (or
-# stop and start) permissions are granted together.
-# - https://docs.aws.amazon.com/cost-management/latest/userguide/billing-example-policies.html#example-budgets-IAM-SCP
-# - https://docs.aws.amazon.com/cost-management/latest/userguide/billing-example-policies.html#example-budgets-applySCP
-# - https://docs.aws.amazon.com/aws-managed-policy/latest/reference/AWSBudgetsActions_RolePolicyForResourceAdministrationWithSSM.html
+# INFO: https://docs.aws.amazon.com/cost-management/latest/userguide/billing-example-policies.html#example-budgets-applySCP
+# INFO: https://docs.aws.amazon.com/aws-managed-policy/latest/reference/AWSBudgetsActions_RolePolicyForResourceAdministrationWithSSM.html
 locals {
-  # INFO: The ARN of an IAM principal includes its path, so each name matches both with and
-  # without a path. `iam:PolicyARN` restricts the principals to the declared IAM policy.
   execution_role_iam_statements = [
-    for idx, action in local.execution_role_policy_actions : {
+    for idx, action in var.actions : {
       Sid    = "ApplyIamPolicy${idx}"
       Effect = "Allow"
       Action = concat(
@@ -84,10 +58,8 @@ locals {
     if action.type == "APPLY_IAM_POLICY"
   ]
 
-  # INFO: The organization resources are owned by the management account, which is the only
-  # account that can apply SCPs. The organization ID is matched with a wildcard.
   execution_role_scp_statements = [
-    for idx, action in local.execution_role_policy_actions : {
+    for idx, action in var.actions : {
       Sid    = "ApplyScpPolicy${idx}"
       Effect = "Allow"
       Action = [
@@ -111,14 +83,12 @@ locals {
     if action.type == "APPLY_SCP_POLICY"
   ]
 
-  # INFO: AWS Budgets stops (and starts to reverse) the instances with the AWS owned automation
-  # documents of AWS Systems Manager, which call EC2 and RDS on behalf of the execution role.
   execution_role_ssm_documents = {
     "STOP_EC2_INSTANCES" = ["AWS-StartEC2Instance", "AWS-StopEC2Instance"]
     "STOP_RDS_INSTANCES" = ["AWS-StartRdsInstance", "AWS-StopRdsInstance"]
   }
   execution_role_ssm_statements = flatten([
-    for idx, action in local.execution_role_policy_actions : [
+    for idx, action in var.actions : [
       {
         Sid    = "StartAutomation${idx}"
         Effect = "Allow"
@@ -181,29 +151,6 @@ locals {
       local.execution_role_ssm_statements,
     )
   })
-
-  # INFO: The confused deputy prevention follows the trust policy which AWS documents for
-  # budget actions, with the service principal of the provider acceptance tests.
-  execution_role_trusted_service_policies = (local.default_execution_role_enabled
-    ? [
-      {
-        services = ["budgets.${local.dns_suffix}"]
-        conditions = [
-          {
-            key       = "aws:SourceAccount"
-            condition = "StringEquals"
-            values    = [local.account_id]
-          },
-          {
-            key       = "aws:SourceArn"
-            condition = "ArnLike"
-            values    = ["arn:${local.partition}:budgets::${local.account_id}:budget/*"]
-          },
-        ]
-      },
-    ]
-    : []
-  )
 }
 
 
@@ -224,7 +171,23 @@ module "execution_role" {
   path        = var.default_execution_role.path
   description = var.default_execution_role.description
 
-  trusted_service_policies = local.execution_role_trusted_service_policies
+  trusted_service_policies = [
+    {
+      services = ["budgets.amazonaws.com"]
+      conditions = [
+        {
+          key       = "aws:SourceAccount"
+          condition = "StringEquals"
+          values    = [local.account_id]
+        },
+        {
+          key       = "aws:SourceArn"
+          condition = "ArnLike"
+          values    = ["arn:${local.partition}:budgets::${local.account_id}:budget/*"]
+        },
+      ]
+    },
+  ]
   trusted_session_tagging = {
     enabled = false
   }

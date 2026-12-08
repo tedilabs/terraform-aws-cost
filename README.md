@@ -43,11 +43,15 @@ module "budget" {
   type      = "COST"
   time_unit = "MONTHLY"
 
+
+  ## Limit
   limit = {
     amount = 1000
     unit   = "USD"
   }
 
+
+  ## Notifications
   notifications = [
     {
       type      = "ACTUAL"

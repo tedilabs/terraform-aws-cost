@@ -1,24 +1,9 @@
 mock_provider "aws" {
-  mock_data "aws_caller_identity" {
-    defaults = {
-      account_id = "123456789012"
-    }
-  }
-  mock_data "aws_partition" {
-    defaults = {
-      partition  = "aws"
-      dns_suffix = "amazonaws.com"
-    }
-  }
-  # INFO: The nested `iam-role` module merges the policy documents with
-  # `source_policy_documents`, which only accepts a valid JSON.
   mock_data "aws_iam_policy_document" {
     defaults = {
       json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
     }
   }
-  # INFO: The ARN of the default execution role is known during plan, so that the actions can
-  # be compared with it.
   mock_resource "aws_iam_role" {
     override_during = plan
     defaults = {
@@ -74,7 +59,6 @@ run "no_actions" {
   assert {
     condition = alltrue([
       length(module.execution_role) == 0,
-      length(data.aws_caller_identity.this) == 0,
       length(aws_budgets_budget_action.this) == 0,
     ])
     error_message = "The default execution role must not be created without actions."
@@ -99,8 +83,8 @@ run "default_execution_role" {
     error_message = "All actions must use the default execution role."
   }
   assert {
-    condition     = output.execution_role.arn == "arn:aws:iam::123456789012:role/budget-budget-test-execution" && output.execution_role.name == "budget-budget-test-execution"
-    error_message = "`execution_role` output must expose the ARN and the name of the default execution role."
+    condition     = output.execution_role == "arn:aws:iam::123456789012:role/budget-budget-test-execution"
+    error_message = "`execution_role` output must expose the ARN of the default execution role."
   }
 }
 
@@ -152,7 +136,7 @@ run "external_execution_role" {
     execution_role = "arn:aws:iam::123456789012:role/budget-actions"
   }
   assert {
-    condition     = length(module.execution_role) == 0 && length(data.aws_caller_identity.this) == 0
+    condition     = length(module.execution_role) == 0
     error_message = "The default execution role must not be created when `default_execution_role.enabled` is `false`."
   }
   assert {
@@ -163,8 +147,8 @@ run "external_execution_role" {
     error_message = "All actions must use `execution_role` when the default execution role is disabled."
   }
   assert {
-    condition     = output.execution_role.arn == "arn:aws:iam::123456789012:role/budget-actions" && output.execution_role.name == null
-    error_message = "`execution_role` output must expose the ARN of `execution_role` without a name."
+    condition     = output.execution_role == "arn:aws:iam::123456789012:role/budget-actions"
+    error_message = "`execution_role` output must expose the ARN of `execution_role`."
   }
 }
 
