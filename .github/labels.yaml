@@ -1,5 +1,8 @@
 # Modules
 - color: "fbca04"
+  description: "This issue or pull request is related to billing-view module."
+  name: ":floppy_disk: billing-view"
+- color: "fbca04"
   description: "This issue or pull request is related to cur-report module."
   name: ":floppy_disk: cur-report"
 - color: "fbca04"
