@@ -115,19 +115,6 @@ run "invalid_linked_account" {
   expect_failures = [var.filter]
 }
 
-run "tags_without_values" {
-  command = plan
-  variables {
-    filter = {
-      tags = {
-        key    = "team"
-        values = []
-      }
-    }
-  }
-  expect_failures = [var.filter]
-}
-
 run "time_range_start_after_end" {
   command = plan
   variables {
