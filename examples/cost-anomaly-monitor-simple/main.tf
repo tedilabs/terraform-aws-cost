@@ -7,8 +7,7 @@ provider "aws" {
 # Cost Anomaly Monitor (AWS Managed)
 ###################################################
 
-# INFO: Each account can have only one AWS managed monitor for the `SERVICE`
-# dimension. Import the monitor if AWS already created it for the account.
+# INFO: Each account can have only one AWS managed monitor for the `SERVICE` dimension.
 module "aws_services_monitor" {
   source = "../../modules/cost-anomaly-monitor"
   # source  = "tedilabs/cost/aws//modules/cost-anomaly-monitor"
@@ -29,7 +28,6 @@ module "aws_services_monitor" {
 # Cost Anomaly Monitor (Customer Managed)
 ###################################################
 
-# INFO: Customer managed monitors can only be created in the management account.
 module "team_monitor" {
   source = "../../modules/cost-anomaly-monitor"
   # source  = "tedilabs/cost/aws//modules/cost-anomaly-monitor"

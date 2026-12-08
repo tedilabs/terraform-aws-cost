@@ -1,16 +1,16 @@
 variable "name" {
-  description = "(Required) The name of the cost monitor. Limited to 256 characters of Unicode letters, numbers, spaces and `_.:/=+-@`. AWS allows up to 1024 characters of any kind in a monitor name, but this module also uses `name` as the value of the `Name` and `module.terraform.io/instance` tags, and AWS limits tag values in this way."
+  description = "(Required) The name of the cost monitor. Limited to 256 characters of Unicode letters, numbers, spaces and `_.:/=+-@`, because it is also used as the value of the `Name` tag."
   type        = string
   nullable    = false
 
   validation {
     condition     = length(var.name) <= 256 && can(regex("^[\\p{L}\\p{Z}\\p{N}_.:/=+\\-@]+$", var.name))
-    error_message = "Valid value for `name` is 1 to 256 characters of Unicode letters, numbers, spaces and `_.:/=+-@`, because `name` is also used as the value of the `Name` tag."
+    error_message = "Valid value for `name` is a string of 1 to 256 characters of Unicode letters, numbers, spaces and `_.:/=+-@`."
   }
 }
 
 variable "type" {
-  description = "(Optional) The type of the cost monitor. Valid values are `AWS_MANAGED`, `CUSTOMER_MANAGED`. `AWS_MANAGED` monitors automatically track up to the top 5,000 values of `dimension` and evaluate each value independently. `CUSTOMER_MANAGED` monitors track the values selected in `specification` in aggregate. Changing this forces a new monitor to be created. Defaults to `AWS_MANAGED`."
+  description = "(Optional) The type of the cost monitor. Valid values are `AWS_MANAGED`, `CUSTOMER_MANAGED`. `AWS_MANAGED` monitors evaluate each value of `dimension` independently, and `CUSTOMER_MANAGED` monitors evaluate the values of `specification` in aggregate. Changing this forces a new monitor to be created. Defaults to `AWS_MANAGED`."
   type        = string
   default     = "AWS_MANAGED"
   nullable    = false
@@ -22,7 +22,7 @@ variable "type" {
 }
 
 variable "dimension" {
-  description = "(Optional) The dimension that the AWS managed monitor analyzes. Only used when `type` is `AWS_MANAGED`. Valid values are `SERVICE`, `LINKED_ACCOUNT`. `SERVICE` tracks all AWS services that the account uses, and `LINKED_ACCOUNT` tracks all member accounts of the organization. `LINKED_ACCOUNT` monitors can only be created in the management account. Changing this forces a new monitor to be created. Defaults to `SERVICE`."
+  description = "(Optional) The dimension that the AWS managed monitor analyzes. Only used when `type` is `AWS_MANAGED`. Valid values are `SERVICE`, `LINKED_ACCOUNT`. Changing this forces a new monitor to be created. Defaults to `SERVICE`."
   type        = string
   default     = "SERVICE"
   nullable    = false
@@ -35,7 +35,7 @@ variable "dimension" {
 
 variable "specification" {
   description = <<EOF
-  (Optional) The specification of the values that the customer managed monitor tracks in aggregate. Required when `type` is `CUSTOMER_MANAGED`, and not supported when `type` is `AWS_MANAGED`. Configure exactly one of `linked_accounts`, `tags`, `cost_categories`. Customer managed monitors can only be created in the management account. Changing this forces a new monitor to be created. `specification` as defined below.
+  (Optional) The specification of the values that the customer managed monitor tracks in aggregate. Required when `type` is `CUSTOMER_MANAGED`, and not supported when `type` is `AWS_MANAGED`. Configure exactly one of `linked_accounts`, `tags`, `cost_categories`. Changing this forces a new monitor to be created. `specification` as defined below.
     (Optional) `linked_accounts` - A set of the member account IDs to track. Up to 10 account IDs are supported.
     (Optional) `tags` - A configuration of the cost allocation tag values to track. `tags` as defined below.
       (Required) `key` - The key of the cost allocation tag. Limited to 1024 characters.

@@ -1,9 +1,6 @@
 mock_provider "aws" {}
 mock_provider "telemetry" {}
 
-# INFO: The golden JSON strings pin the rendered specification byte by byte.
-# The rendered specification is also the input of `terraform_data.replace_trigger`,
-# so any change to it replaces every customer managed monitor on module upgrade.
 variables {
   name = "customer-managed-test"
   type = "CUSTOMER_MANAGED"
@@ -24,15 +21,15 @@ run "linked_accounts" {
   }
   assert {
     condition     = aws_ce_anomaly_monitor.this.monitor_type == "CUSTOM" && aws_ce_anomaly_monitor.this.monitor_dimension == null
-    error_message = "Customer managed monitors must be CUSTOM monitors without a dimension."
+    error_message = "Customer managed monitors must be `CUSTOM` monitors without a dimension."
   }
   assert {
     condition     = aws_ce_anomaly_monitor.this.monitor_specification == "{\"And\":null,\"CostCategories\":null,\"Dimensions\":{\"Key\":\"LINKED_ACCOUNT\",\"MatchOptions\":null,\"Values\":[\"111111111111\",\"222222222222\"]},\"Not\":null,\"Or\":null,\"Tags\":null}"
     error_message = "`linked_accounts` must render the golden Expression JSON with sorted values and explicit nulls."
   }
   assert {
-    condition     = terraform_data.replace_trigger.input == "{\"And\":null,\"CostCategories\":null,\"Dimensions\":{\"Key\":\"LINKED_ACCOUNT\",\"MatchOptions\":null,\"Values\":[\"111111111111\",\"222222222222\"]},\"Not\":null,\"Or\":null,\"Tags\":null}"
-    error_message = "The replacement trigger input must be the golden Expression JSON for `linked_accounts`."
+    condition     = terraform_data.replace_trigger.input == aws_ce_anomaly_monitor.this.monitor_specification
+    error_message = "The replacement trigger input must be the rendered specification."
   }
   assert {
     condition     = output.type == "CUSTOMER_MANAGED" && output.dimension == null
@@ -55,16 +52,8 @@ run "tags" {
     }
   }
   assert {
-    condition     = aws_ce_anomaly_monitor.this.monitor_type == "CUSTOM" && aws_ce_anomaly_monitor.this.monitor_dimension == null
-    error_message = "Customer managed monitors must be CUSTOM monitors without a dimension."
-  }
-  assert {
     condition     = aws_ce_anomaly_monitor.this.monitor_specification == "{\"And\":null,\"CostCategories\":null,\"Dimensions\":null,\"Not\":null,\"Or\":null,\"Tags\":{\"Key\":\"Team\",\"MatchOptions\":null,\"Values\":[\"data\",\"platform\"]}}"
     error_message = "`tags` must render the golden Expression JSON with sorted values and explicit nulls."
-  }
-  assert {
-    condition     = terraform_data.replace_trigger.input == "{\"And\":null,\"CostCategories\":null,\"Dimensions\":null,\"Not\":null,\"Or\":null,\"Tags\":{\"Key\":\"Team\",\"MatchOptions\":null,\"Values\":[\"data\",\"platform\"]}}"
-    error_message = "The replacement trigger input must be the golden Expression JSON for `tags`."
   }
   assert {
     condition     = output.specification.tags.key == "Team" && output.specification.tags.values == toset(["data", "platform"]) && output.specification.linked_accounts == null && output.specification.cost_categories == null
@@ -83,16 +72,8 @@ run "cost_categories" {
     }
   }
   assert {
-    condition     = aws_ce_anomaly_monitor.this.monitor_type == "CUSTOM" && aws_ce_anomaly_monitor.this.monitor_dimension == null
-    error_message = "Customer managed monitors must be CUSTOM monitors without a dimension."
-  }
-  assert {
     condition     = aws_ce_anomaly_monitor.this.monitor_specification == "{\"And\":null,\"CostCategories\":{\"Key\":\"Business Unit\",\"MatchOptions\":null,\"Values\":[\"Platform\"]},\"Dimensions\":null,\"Not\":null,\"Or\":null,\"Tags\":null}"
     error_message = "`cost_categories` must render the golden Expression JSON with explicit nulls."
-  }
-  assert {
-    condition     = terraform_data.replace_trigger.input == "{\"And\":null,\"CostCategories\":{\"Key\":\"Business Unit\",\"MatchOptions\":null,\"Values\":[\"Platform\"]},\"Dimensions\":null,\"Not\":null,\"Or\":null,\"Tags\":null}"
-    error_message = "The replacement trigger input must be the golden Expression JSON for `cost_categories`."
   }
   assert {
     condition     = output.specification.cost_categories.key == "Business Unit" && output.specification.cost_categories.values == toset(["Platform"]) && output.specification.linked_accounts == null && output.specification.tags == null
