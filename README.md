@@ -6,6 +6,7 @@
 
 Terraform module which creates cost related resources on AWS.
 
+- [cost-anomaly-subscription](./modules/cost-anomaly-subscription)
 - [cur-report](./modules/cur-report)
 - [elasticache-reserved-instance](./modules/elasticache-reserved-instance)
 - [rds-reserved-instance](./modules/rds-reserved-instance)
@@ -16,6 +17,8 @@ Terraform module which creates cost related resources on AWS.
 
 Terraform Modules from [this package](https://github.com/tedilabs/terraform-aws-cost) were written to manage the following AWS Services with Terraform.
 
+- **AWS Cost Anomaly Detection**
+  - Alert Subscription
 - **AWS CUR (Cost and Usage Report)**
   - Report
 - **AWS ElastiCache**
@@ -27,6 +30,30 @@ Terraform Modules from [this package](https://github.com/tedilabs/terraform-aws-
 
 
 ## Usage
+
+### AWS Cost Anomaly Detection
+
+```tf
+module "cost_anomaly_subscription" {
+  source  = "tedilabs/cost/aws//modules/cost-anomaly-subscription"
+  version = "~> 0.4.0"
+
+  name      = "example-daily-summary"
+  frequency = "DAILY"
+
+  monitors = [
+    "arn:aws:ce::123456789012:anomalymonitor/12345678-1234-1234-1234-123456789012",
+  ]
+
+  emails = ["finops@example.com"]
+
+  threshold = {
+    absolute   = 100
+    percentage = 40
+    operator   = "AND"
+  }
+}
+```
 
 ### AWS CUR (Cost and Usage Report)
 
@@ -80,6 +107,10 @@ module "elasticache_reserved_instance" {
 
 
 ## Examples
+
+### AWS Cost Anomaly Detection
+
+- [Alert Subscription: Daily summary by email and individual alerts by SNS](./examples/cost-anomaly-subscription-simple)
 
 ### AWS CUR (Cost and Usage Report)
 
