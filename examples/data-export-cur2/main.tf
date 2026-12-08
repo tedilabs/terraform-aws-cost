@@ -46,8 +46,6 @@ module "data_export" {
     resources_enabled = true
   }
 
-  # Provide the billing view explicitly because of the module-level `depends_on`
-  # below. Otherwise, the deferred lookup of the billing view replaces the export.
   billing_view = "arn:${local.partition}:billing::${local.account_id}:billingview/primary"
 
 
@@ -67,7 +65,6 @@ module "data_export" {
     "project" = "terraform-aws-cost-examples"
   }
 
-  # The bucket policy must exist before the data export is created.
   depends_on = [
     module.bucket.access_control,
   ]
@@ -91,7 +88,7 @@ locals {
 
 module "bucket" {
   source  = "tedilabs/s3/aws//modules/bucket"
-  version = "~> 0.4.0"
+  version = "~> 0.5.0"
 
   name          = local.bucket_name
   force_destroy = true

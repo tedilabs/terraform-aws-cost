@@ -22,7 +22,7 @@ variable "description" {
 }
 
 variable "table" {
-  description = "(Required) The name of the table to query for the data export. Valid values are `COST_AND_USAGE_REPORT` (CUR 2.0), `FOCUS_1_0_AWS` (FOCUS 1.0 with AWS columns), `FOCUS_1_2_AWS` (FOCUS 1.2 with AWS columns), `COST_OPTIMIZATION_RECOMMENDATIONS` (Cost optimization recommendations from Cost Optimization Hub), `COST_AND_USAGE_DASHBOARD` (Cost and usage dashboard), `CARBON_EMISSIONS` (Carbon emissions)."
+  description = "(Required) The name of the table to query for the data export. Valid values are `COST_AND_USAGE_REPORT` (CUR 2.0), `FOCUS_1_0_AWS`, `FOCUS_1_2_AWS`, `COST_OPTIMIZATION_RECOMMENDATIONS`, `COST_AND_USAGE_DASHBOARD`, `CARBON_EMISSIONS`."
   type        = string
   nullable    = false
 
@@ -33,13 +33,13 @@ variable "table" {
 }
 
 variable "columns" {
-  description = "(Required) A list of the column names to select from the table. The query of the data export is built as `SELECT <columns> FROM <table>`, and the columns are delivered in the given order. Column names are case sensitive and must exist in the table, for example `line_item_unblended_cost` for `COST_AND_USAGE_REPORT` or `BilledCost` for `FOCUS_1_2_AWS`. To select one attribute of a MAP or STRUCT column as a separate column, use the dot operator, for example `product.from_location`. AWS names the delivered column after the attribute (`from_location`). Aliases (`AS`), `WHERE` and `LIMIT` are not supported. Each column must be unique. See the Data Exports table dictionary for the columns of each table."
+  description = "(Required) A list of the column names to select from `table`, in the order of delivery. Column names are case sensitive, for example `line_item_unblended_cost` for `COST_AND_USAGE_REPORT` or `BilledCost` for `FOCUS_1_2_AWS`. Use the dot operator to select an attribute of a MAP or STRUCT column, for example `product.from_location`."
   type        = list(string)
   nullable    = false
 
   validation {
     condition     = length(var.columns) > 0
-    error_message = "`columns` must have at least one column name."
+    error_message = "`columns` should have at least one column name."
   }
   validation {
     condition = alltrue([
@@ -50,23 +50,25 @@ variable "columns" {
   }
   validation {
     condition     = length(distinct(var.columns)) == length(var.columns)
-    error_message = "Each value of `columns` must be unique."
+    error_message = "Each value of `columns` should be unique."
   }
 }
 
 variable "billing_view" {
-  description = "(Optional) The ARN of the billing view to export the cost and usage data from. Can only be specified when `table` is `COST_AND_USAGE_REPORT`. The primary billing view and AWS managed billing views (billing group or billing transfer views) are supported, but custom billing views are not. If not provided, the primary billing view of the current account (`arn:<partition>:billing::<account-id>:billingview/primary`) is used."
+  description = "(Optional) The ARN of the billing view to export the cost and usage data from. Can only be specified when `table` is `COST_AND_USAGE_REPORT`. Custom billing views are not supported. If not provided, the primary billing view of the current account is used."
   type        = string
   default     = null
   nullable    = true
 
   validation {
-    condition     = var.billing_view == null || can(regex("^arn:aws[a-z-]*:billing::[0-9]{12}:billingview/[a-zA-Z0-9/:_+=.@-]{0,75}[a-zA-Z0-9]$", var.billing_view))
-    error_message = "Valid value for `billing_view` is the ARN of a billing view."
-  }
-  validation {
-    condition     = var.billing_view == null || !strcontains(var.billing_view, ":billingview/custom-")
-    error_message = "Custom billing views are not supported for data exports. Use the primary billing view or an AWS managed billing view for `billing_view`."
+    condition = (var.billing_view == null
+      ? true
+      : alltrue([
+        can(regex("^arn:aws[a-z-]*:billing::[0-9]{12}:billingview/[a-zA-Z0-9/:_+=.@-]{0,75}[a-zA-Z0-9]$", var.billing_view)),
+        !strcontains(var.billing_view, ":billingview/custom-"),
+      ])
+    )
+    error_message = "Valid value for `billing_view` is an ARN of the primary billing view or an AWS managed billing view. Custom billing views are not supported."
   }
   validation {
     condition     = var.billing_view == null || var.table == "COST_AND_USAGE_REPORT"
@@ -76,8 +78,8 @@ variable "billing_view" {
 
 variable "cur" {
   description = <<EOF
-  (Optional) The table configurations for the CUR 2.0 (`COST_AND_USAGE_REPORT`) table. Only used when `table` is `COST_AND_USAGE_REPORT`. `cur` as defined below.
-    (Optional) `time_granularity` - The time granularity of the cost and usage line items. Valid values are `HOURLY`, `DAILY`, `MONTHLY`. Defaults to `HOURLY`.
+  (Optional) The table configurations for CUR 2.0. Only used when `table` is `COST_AND_USAGE_REPORT`. `cur` as defined below.
+    (Optional) `time_granularity` - The frequency on which the cost and usage data are measured and displayed. Valid values are `HOURLY`, `DAILY`, `MONTHLY`. Defaults to `HOURLY`.
     (Optional) `resources_enabled` - Whether to include the cost and usage line items of each resource and the `line_item_resource_id` column. Enabling this can greatly increase the size of the data export. Defaults to `false`.
     (Optional) `split_cost_allocation_data_enabled` - Whether to include split cost allocation data and the `split_line_item_*` columns for shared resources such as Amazon ECS and Amazon EKS. Must be `false` when `billing_view` is not the primary billing view. Defaults to `false`.
     (Optional) `manual_discount_compatibility_enabled` - Whether to show the discounts in the manual discount format instead of the automated format. Only applies to the accounts which are onboarded to the discount automation program. Defaults to `false`.
@@ -100,19 +102,18 @@ variable "cur" {
     error_message = "Valid values for `cur.time_granularity` are `HOURLY`, `DAILY`, `MONTHLY`."
   }
   validation {
-    condition = (var.table != "COST_AND_USAGE_REPORT"
-      || var.billing_view == null
+    condition = (var.billing_view == null
       || endswith(var.billing_view, ":billingview/primary")
       || !var.cur.split_cost_allocation_data_enabled
     )
-    error_message = "`cur.split_cost_allocation_data_enabled` must be `false` when `billing_view` is a billing group or billing transfer view."
+    error_message = "`cur.split_cost_allocation_data_enabled` should be `false` when `billing_view` is not the primary billing view."
   }
 }
 
 variable "focus" {
   description = <<EOF
-  (Optional) The table configurations for the FOCUS 1.2 with AWS columns (`FOCUS_1_2_AWS`) table. Only used when `table` is `FOCUS_1_2_AWS`. The FOCUS 1.0 with AWS columns (`FOCUS_1_0_AWS`) table has no table configurations. `focus` as defined below.
-    (Optional) `time_granularity` - The time granularity of the cost and usage line items. Valid values are `HOURLY`, `DAILY`, `MONTHLY`. Defaults to `HOURLY`.
+  (Optional) The table configurations for FOCUS 1.2. Only used when `table` is `FOCUS_1_2_AWS`. `focus` as defined below.
+    (Optional) `time_granularity` - The frequency on which the cost and usage data are measured and displayed. Valid values are `HOURLY`, `DAILY`, `MONTHLY`. Defaults to `HOURLY`.
   EOF
   type = object({
     time_granularity = optional(string, "HOURLY")
@@ -128,7 +129,7 @@ variable "focus" {
 
 variable "cost_optimization_recommendations" {
   description = <<EOF
-  (Optional) The table configurations for the cost optimization recommendations (`COST_OPTIMIZATION_RECOMMENDATIONS`) table. Only used when `table` is `COST_OPTIMIZATION_RECOMMENDATIONS`. `cost_optimization_recommendations` as defined below.
+  (Optional) The table configurations for the cost optimization recommendations. Only used when `table` is `COST_OPTIMIZATION_RECOMMENDATIONS`. `cost_optimization_recommendations` as defined below.
     (Optional) `all_recommendations_enabled` - Whether to keep all recommendations. If `false`, only the recommendation with the highest savings is kept from any set of recommendations which are incompatible with one another. Defaults to `false`.
     (Optional) `filter` - A JSON string to filter the recommendations before the savings deduplication is applied. It uses the same structure as the `filter` parameter of the Cost Optimization Hub `ListRecommendations` API. Defaults to `{}`.
   EOF
@@ -141,7 +142,7 @@ variable "cost_optimization_recommendations" {
 
   validation {
     condition     = can(keys(jsondecode(var.cost_optimization_recommendations.filter)))
-    error_message = "The value of `cost_optimization_recommendations.filter` must be a valid JSON object string."
+    error_message = "Valid value for `cost_optimization_recommendations.filter` is a JSON object string."
   }
 }
 
@@ -149,7 +150,7 @@ variable "delivery_s3_bucket" {
   description = <<EOF
   (Required) The configuration of the S3 bucket where AWS delivers the data export. `delivery_s3_bucket` as defined below.
     (Required) `name` - The name of the S3 bucket where AWS delivers the data export.
-    (Optional) `key_prefix` - The key prefix that AWS adds to the path of the data export when AWS delivers the data export. Defaults to `""`.
+    (Optional) `key_prefix` - The key prefix that AWS adds to the path of the data export when AWS delivers the data export. Defaults to an empty prefix.
     (Required) `region` - The region of the S3 bucket where AWS delivers the data export.
   EOF
   type = object({
@@ -160,24 +161,23 @@ variable "delivery_s3_bucket" {
   nullable = false
 
   validation {
-    condition     = var.delivery_s3_bucket.name != null && var.delivery_s3_bucket.name != ""
-    error_message = "`delivery_s3_bucket.name` must not be empty."
-  }
-  validation {
-    condition     = var.delivery_s3_bucket.region != null && var.delivery_s3_bucket.region != ""
-    error_message = "`delivery_s3_bucket.region` must not be empty."
+    condition = alltrue([
+      for value in [var.delivery_s3_bucket.name, var.delivery_s3_bucket.region] :
+      value != ""
+    ])
+    error_message = "`delivery_s3_bucket.name` and `delivery_s3_bucket.region` should not be empty."
   }
 }
 
 variable "compression_format" {
-  description = "(Optional) The compression type and file format of the data export. Valid values are `GZIP` (gzip compressed text/csv), `ZIP` (zip compressed text/csv), `PARQUET` (Parquet). Defaults to `GZIP`."
+  description = "(Optional) The compression format that AWS uses for the data export. Valid values are `ZIP`, `GZIP`, `PARQUET`. Defaults to `GZIP`."
   type        = string
   default     = "GZIP"
   nullable    = false
 
   validation {
-    condition     = contains(["GZIP", "ZIP", "PARQUET"], var.compression_format)
-    error_message = "Valid values for `compression_format` are `GZIP`, `ZIP`, `PARQUET`."
+    condition     = contains(["ZIP", "GZIP", "PARQUET"], var.compression_format)
+    error_message = "Valid values for `compression_format` are `ZIP`, `GZIP`, `PARQUET`."
   }
 }
 

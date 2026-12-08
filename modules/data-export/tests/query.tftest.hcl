@@ -61,11 +61,6 @@ run "attribute_column" {
   }
 }
 
-
-###################################################
-# Column Validation
-###################################################
-
 run "reject_space" {
   command = plan
   variables {

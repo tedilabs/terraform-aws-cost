@@ -89,11 +89,6 @@ run "parquet_compression_format" {
   }
 }
 
-
-###################################################
-# Delivery S3 Bucket Validation
-###################################################
-
 run "reject_empty_bucket_name" {
   command = plan
   variables {
