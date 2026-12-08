@@ -38,14 +38,12 @@ module "cost_anomaly_subscription" {
   source  = "tedilabs/cost/aws//modules/cost-anomaly-subscription"
   version = "~> 0.4.0"
 
-  name      = "example-daily-summary"
-  frequency = "DAILY"
-
+  name = "example-daily-summary"
   monitors = [
     "arn:aws:ce::123456789012:anomalymonitor/12345678-1234-1234-1234-123456789012",
   ]
-
-  emails = ["finops@example.com"]
+  frequency = "DAILY"
+  emails    = ["finops@example.com"]
 
   threshold = {
     absolute   = 100
@@ -110,7 +108,7 @@ module "elasticache_reserved_instance" {
 
 ### AWS Cost Anomaly Detection
 
-- [Alert Subscription: Daily summary by email and individual alerts by SNS](./examples/cost-anomaly-subscription-simple)
+- [Alert Subscription: Daily summary by email](./examples/cost-anomaly-subscription-simple)
 
 ### AWS CUR (Cost and Usage Report)
 

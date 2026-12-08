@@ -28,7 +28,7 @@ run "daily_emails" {
       { type = "EMAIL", address = "finops@example.com" },
       { type = "EMAIL", address = "billing@example.com" },
     ])
-    error_message = "`DAILY` with `emails` must render one EMAIL subscriber per email address and no SNS subscriber."
+    error_message = "`DAILY` with `emails` must render one `EMAIL` subscriber per email address and no `SNS` subscriber."
   }
   assert {
     condition     = output.emails == toset(["finops@example.com", "billing@example.com"]) && output.sns_topic == null
@@ -46,7 +46,7 @@ run "weekly_emails" {
     condition = aws_ce_anomaly_subscription.this.frequency == "WEEKLY" && aws_ce_anomaly_subscription.this.subscriber == toset([
       { type = "EMAIL", address = "finops@example.com" },
     ])
-    error_message = "`WEEKLY` with `emails` must render one EMAIL subscriber per email address and no SNS subscriber."
+    error_message = "`WEEKLY` with `emails` must render one `EMAIL` subscriber per email address and no `SNS` subscriber."
   }
 }
 
@@ -60,7 +60,7 @@ run "immediate_sns_topic" {
     condition = aws_ce_anomaly_subscription.this.subscriber == toset([
       { type = "SNS", address = "arn:aws:sns:us-east-1:123456789012:cost-anomaly-alerts" },
     ])
-    error_message = "`IMMEDIATE` with `sns_topic` must render exactly one SNS subscriber and no EMAIL subscriber."
+    error_message = "`IMMEDIATE` with `sns_topic` must render exactly one `SNS` subscriber and no `EMAIL` subscriber."
   }
   assert {
     condition     = output.sns_topic == var.sns_topic && length(output.emails) == 0

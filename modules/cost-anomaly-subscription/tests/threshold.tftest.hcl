@@ -31,7 +31,7 @@ run "absolute_only" {
       && aws_ce_anomaly_subscription.this.threshold_expression[0].dimension[0].match_options == toset(["GREATER_THAN_OR_EQUAL"])
       && aws_ce_anomaly_subscription.this.threshold_expression[0].dimension[0].values == toset(["100.25"])
     )
-    error_message = "`absolute` only must render a single ANOMALY_TOTAL_IMPACT_ABSOLUTE dimension at the root with the value as a string."
+    error_message = "`absolute` only must render a single `ANOMALY_TOTAL_IMPACT_ABSOLUTE` dimension at the root with the value as a string."
   }
   assert {
     condition     = output.threshold.absolute == 100.25 && output.threshold.percentage == null && output.threshold.operator == null
@@ -44,8 +44,7 @@ run "percentage_only" {
   variables {
     threshold = {
       percentage = 40
-      # Ignored with a single threshold.
-      operator = "OR"
+      operator   = "OR"
     }
   }
   assert {
@@ -56,7 +55,7 @@ run "percentage_only" {
       && aws_ce_anomaly_subscription.this.threshold_expression[0].dimension[0].match_options == toset(["GREATER_THAN_OR_EQUAL"])
       && aws_ce_anomaly_subscription.this.threshold_expression[0].dimension[0].values == toset(["40"])
     )
-    error_message = "`percentage` only must render a single ANOMALY_TOTAL_IMPACT_PERCENTAGE dimension at the root, regardless of `operator`."
+    error_message = "`percentage` only must render a single `ANOMALY_TOTAL_IMPACT_PERCENTAGE` dimension at the root, regardless of `operator`."
   }
   assert {
     condition     = output.threshold.absolute == null && output.threshold.percentage == 40 && output.threshold.operator == null

@@ -34,11 +34,9 @@ locals {
 # INFO: Not supported attributes
 # - `account_id`
 resource "aws_ce_anomaly_subscription" "this" {
-  name      = var.name
-  frequency = var.frequency
-
+  name             = var.name
   monitor_arn_list = var.monitors
-
+  frequency        = var.frequency
 
   ## Subscribers
   dynamic "subscriber" {
@@ -57,7 +55,6 @@ resource "aws_ce_anomaly_subscription" "this" {
       address = subscriber.value
     }
   }
-
 
   ## Threshold
   threshold_expression {
