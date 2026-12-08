@@ -7,6 +7,7 @@
 Terraform module which creates cost related resources on AWS.
 
 - [cur-report](./modules/cur-report)
+- [data-export](./modules/data-export)
 - [elasticache-reserved-instance](./modules/elasticache-reserved-instance)
 - [rds-reserved-instance](./modules/rds-reserved-instance)
 - [savings-plan](./modules/savings-plan)
@@ -18,6 +19,8 @@ Terraform Modules from [this package](https://github.com/tedilabs/terraform-aws-
 
 - **AWS CUR (Cost and Usage Report)**
   - Report
+- **AWS Data Exports**
+  - Export (CUR 2.0 / FOCUS 1.0 / FOCUS 1.2 / Cost Optimization Recommendations / Cost and Usage Dashboard / Carbon Emissions)
 - **AWS ElastiCache**
   - Reserved Instance
 - **AWS RDS (Relational Database Service)**
@@ -59,6 +62,44 @@ module "cur_report" {
 }
 ```
 
+### AWS Data Exports
+
+```tf
+module "data_export" {
+  source  = "tedilabs/cost/aws//modules/data-export"
+  version = "~> 0.4.0"
+
+  name = "example-cur2"
+
+
+  ## Content
+  table = "COST_AND_USAGE_REPORT"
+  columns = [
+    "identity_line_item_id",
+    "line_item_usage_account_id",
+    "line_item_product_code",
+    "line_item_unblended_cost",
+  ]
+  cur = {
+    time_granularity  = "DAILY"
+    resources_enabled = true
+  }
+
+
+  ## Delivery Destination
+  delivery_s3_bucket = {
+    name       = "hello-my-bucket"
+    key_prefix = "data-exports"
+    region     = "us-east-1"
+  }
+
+
+  ## Delivery Options
+  compression_format  = "PARQUET"
+  versioning_strategy = "OVERWRITE_REPORT"
+}
+```
+
 ### AWS ElastiCache
 
 ```tf
@@ -84,6 +125,10 @@ module "elasticache_reserved_instance" {
 ### AWS CUR (Cost and Usage Report)
 
 - [CUR Report](./examples/cur-report)
+
+### AWS Data Exports
+
+- [Data Export: CUR 2.0 to S3 bucket](./examples/data-export-cur2)
 
 ### AWS ElastiCache
 
