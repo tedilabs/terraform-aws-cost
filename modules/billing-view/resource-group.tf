@@ -16,8 +16,7 @@ module "resource_group" {
 
   count = (var.resource_group.enabled && var.module_tags_enabled) ? 1 : 0
 
-  # INFO: A resource group only contains resources in its own region. The group
-  # is created in `us-east-1` with the resource shares.
+  # INFO: Created in `us-east-1` with the resource shares.
   region = "us-east-1"
 
   name        = local.resource_group_name

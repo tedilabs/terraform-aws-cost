@@ -22,7 +22,7 @@ module "billing_view" {
   }
 
 
-  ## Sharing (Optional)
+  ## Sharing
   shares = [
     {
       name       = "finops"

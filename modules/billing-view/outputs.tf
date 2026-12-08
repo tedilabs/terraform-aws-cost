@@ -1,5 +1,5 @@
 output "id" {
-  description = "The ID of the custom billing view. Same as `arn`, because a billing view is identified by its ARN."
+  description = "The ID of the custom billing view. Same as `arn`."
   value       = aws_billing_view.this.arn
 }
 
@@ -85,7 +85,7 @@ output "resource_group" {
 output "sharing" {
   description = <<EOF
   The configuration for sharing of the custom billing view.
-    `status` - An indication of whether the custom billing view is shared with other AWS accounts. Sharing is configured through AWS RAM (Resource Access Manager). Values are `NOT_SHARED` and `SHARED_BY_ME`.
+    `status` - An indication of whether the custom billing view is shared with other AWS accounts. Sharing is configured through AWS Resource Access Manager (AWS RAM). Values are `NOT_SHARED` or `SHARED_BY_ME`.
     `shares` - The list of resource shares via RAM (Resource Access Manager).
   EOF
   value = {

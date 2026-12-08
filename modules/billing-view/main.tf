@@ -31,19 +31,15 @@ locals {
   ])
 }
 
+# INFO: https://github.com/hashicorp/terraform-provider-aws/issues/49577
+resource "terraform_data" "source_views" {
+  input = local.source_views
+}
+
 
 ###################################################
 # Custom Billing View
 ###################################################
-
-# INFO: The AWS provider reads `source_views` back in the order that AWS
-# returns, and replaces the view when only the order differs
-# (hashicorp/terraform-provider-aws#49577). The view ignores the changes of
-# `source_views`. Replace the view with this resource when the set of source
-# views changes.
-resource "terraform_data" "source_views" {
-  input = local.source_views
-}
 
 # INFO: Not supported attributes
 # - `timeouts`
@@ -52,7 +48,6 @@ resource "aws_billing_view" "this" {
   description = var.description
 
   source_views = local.source_views
-
 
   ## Filter
   dynamic "data_filter_expression" {

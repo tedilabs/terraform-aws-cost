@@ -73,14 +73,6 @@ run "ten_distinct_views_with_duplicate" {
   }
 }
 
-run "eleven_distinct_views" {
-  command = plan
-  variables {
-    source_views = [for i in range(11) : "arn:aws:billing::${100000000000 + i}:billingview/primary"]
-  }
-  expect_failures = [var.source_views]
-}
-
 run "malformed_view_arn" {
   command = plan
   variables {

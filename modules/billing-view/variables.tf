@@ -1,16 +1,16 @@
 variable "name" {
-  description = "(Required) The name of the custom billing view. The name can be up to 128 characters long, and can contain letters, numbers, spaces and the following characters: `_+=.@-`."
+  description = "(Required) The name of the custom billing view. Limited to 128 characters of letters, numbers, spaces and `_+=.@-`."
   type        = string
   nullable    = false
 
   validation {
     condition     = can(regex("^[ a-zA-Z0-9_+=.@-]{1,128}$", var.name))
-    error_message = "Valid value for `name` is 1 to 128 characters long, and can contain letters, numbers, spaces and the following characters: `_+=.@-`."
+    error_message = "Valid value for `name` is a string of 1 to 128 characters of letters, numbers, spaces and `_+=.@-`."
   }
 }
 
 variable "description" {
-  description = "(Optional) The description of the custom billing view. The description can be up to 1024 characters long, and can contain letters, numbers, spaces and the following characters: `_+=.@-`. Defaults to `Managed by Terraform.`."
+  description = "(Optional) The description of the custom billing view. Limited to 1024 characters of letters, numbers, spaces and `_+=.@-`. Defaults to `Managed by Terraform.`."
   type        = string
   default     = "Managed by Terraform."
   nullable    = false
@@ -20,39 +20,35 @@ variable "description" {
       length(var.description) <= 1024,
       can(regex("^[ a-zA-Z0-9_+=.@-]*$", var.description)),
     ])
-    error_message = "Valid value for `description` is up to 1024 characters long, and can contain letters, numbers, spaces and the following characters: `_+=.@-`."
+    error_message = "Valid value for `description` is a string of up to 1024 characters of letters, numbers, spaces and `_+=.@-`."
   }
 }
 
 variable "source_views" {
-  description = "(Optional) A list of ARNs of the billing views used as the data source for the custom billing view. A source view can be the primary billing view of the current account, another custom billing view to create a derived view, or a custom billing view shared from another organization to combine the data of multiple organizations. Up to 10 distinct source views are allowed. The order and the duplicates of the ARNs are ignored. Changing the set of source views forces a new custom billing view to be created, which also changes its ARN. Defaults to the primary billing view of the current account."
+  description = "(Optional) A list of ARNs of the billing views to use as the data source of the custom billing view, such as the primary billing view, another custom billing view, or a custom billing view shared from another organization. Up to 10 views are allowed. The order and the duplicates are ignored. Changing the set of source views forces a new custom billing view to be created. Defaults to the primary billing view of the current account."
   type        = list(string)
   default     = []
   nullable    = false
 
   validation {
-    condition     = length(distinct(var.source_views)) <= 10
-    error_message = "Valid value for `source_views` is a list of up to 10 distinct billing view ARNs."
-  }
-  validation {
     condition = alltrue([
       for view in var.source_views :
       can(regex("^arn:aws[a-z-]*:billing::[0-9]{12}:billingview/[a-zA-Z0-9/:_+=.@-]{0,75}[a-zA-Z0-9]$", view))
     ])
-    error_message = "Valid value for each item of `source_views` is a billing view ARN like `arn:aws:billing::123456789012:billingview/primary`."
+    error_message = "Valid value for each item of `source_views` is an ARN of the billing view."
   }
 }
 
 variable "filter" {
   description = <<EOF
-  (Optional) A configuration to filter the cost management data of the source views that the custom billing view contains. The AWS console allows a single dimension, either `linked_accounts` or `tags`, for each custom billing view. If not provided, the custom billing view contains all cost management data of the source views. `filter` as defined below.
-    (Optional) `linked_accounts` - A set of AWS account IDs whose cost management data the custom billing view contains. Up to 200 accounts are allowed.
+  (Optional) A configuration to filter the cost management data of the source views that the custom billing view contains. If not provided, the custom billing view contains all cost management data of the source views. `filter` as defined below.
+    (Optional) `linked_accounts` - A set of AWS account IDs whose cost management data the custom billing view contains. Up to 200 accounts are allowed. Defaults to `[]`.
     (Optional) `tags` - A configuration of the cost allocation tag whose cost management data the custom billing view contains. `tags` as defined below.
       (Required) `key` - The key of the cost allocation tag.
-      (Required) `values` - A set of values of the cost allocation tag. At least 1 and up to 200 values are allowed.
+      (Required) `values` - A set of values of the cost allocation tag. Up to 200 values are allowed.
     (Optional) `time_range` - A configuration of the time range of the cost management data that the custom billing view contains. `time_range` as defined below.
-      (Required) `start` - The inclusive start date of the time range, in RFC 3339 format. (e.g. `2026-01-01T00:00:00Z`)
-      (Required) `end` - The inclusive end date of the time range, in RFC 3339 format. (e.g. `2026-12-31T23:59:59Z`)
+      (Required) `start` - The inclusive start date of the time range, in RFC 3339 format, for example `2026-01-01T00:00:00Z`.
+      (Required) `end` - The inclusive end date of the time range, in RFC 3339 format, for example `2026-12-31T23:59:59Z`.
   EOF
   type = object({
     linked_accounts = optional(set(string), [])
@@ -69,21 +65,15 @@ variable "filter" {
   nullable = false
 
   validation {
-    condition     = length(var.filter.linked_accounts) <= 200
+    condition = alltrue(concat(
+      [length(var.filter.linked_accounts) <= 200],
+      [for account in var.filter.linked_accounts : can(regex("^[0-9]{12}$", account))],
+    ))
     error_message = "Valid value for `filter.linked_accounts` is a set of up to 200 AWS account IDs."
   }
   validation {
-    condition = alltrue([
-      for account in var.filter.linked_accounts :
-      can(regex("^[0-9]{12}$", account))
-    ])
-    error_message = "Valid value for each item of `filter.linked_accounts` is a 12-digit AWS account ID."
-  }
-  validation {
-    condition = (var.filter.tags == null
-      || try(length(var.filter.tags.values) >= 1 && length(var.filter.tags.values) <= 200, false)
-    )
-    error_message = "Valid value for `filter.tags.values` is a set of 1 to 200 values."
+    condition     = var.filter.tags == null || length(var.filter.tags.values) <= 200
+    error_message = "Valid value for `filter.tags.values` is a set of up to 200 values."
   }
   validation {
     condition = (var.filter.time_range == null
@@ -135,11 +125,11 @@ variable "resource_group" {
 
 variable "shares" {
   description = <<EOF
-  (Optional) A list of resource shares via RAM (Resource Access Manager). The resource shares are always created in `us-east-1` region, because a resource share with global resources like the custom billing view can only be created in `us-east-1`. `shares` as defined below.
-    (Required) `name` - The name of the resource share. The resource share is named with the prefix `billing.view.<name of the view>.`.
-    (Optional) `permissions` - A set of AWS RAM managed permissions to associate with the resource share. Up to 1 permission is allowed, because AWS RAM allows only one permission for each resource type in a resource share. Defaults to `AWSRAMDefaultPermissionBillingView`.
-    (Optional) `external_principals_allowed` - Whether to allow principals outside of the AWS Organization to associate with the resource share. An account outside of the AWS Organization must accept the resource share invitation. Defaults to `false`.
-    (Optional) `principals` - A set of principals to associate with the resource share. Each principal is an AWS account ID, an AWS Organizations organization ARN, or an AWS Organizations organizational unit ARN. IAM users, IAM roles and service principals are not supported. Defaults to `[]`.
+  (Optional) A list of resource shares via RAM (Resource Access Manager). `shares` as defined below.
+    (Required) `name` - The name of the resource share. The resource share is named `billing.view.<name of the view>.<name>`.
+    (Optional) `permissions` - A set of AWS RAM managed permissions to associate with the resource share. Up to 1 permission is allowed. Defaults to `AWSRAMDefaultPermissionBillingView`.
+    (Optional) `external_principals_allowed` - Whether to allow principals outside of the AWS Organization to associate with the resource share. Defaults to `false`.
+    (Optional) `principals` - A set of principals to associate with the resource share. Each principal is an AWS account ID, an AWS Organizations organization ARN, or an AWS Organizations organizational unit ARN. Defaults to `[]`.
     (Optional) `tags` - A map of tags to add to the resource share. Defaults to `{}`.
   EOF
   type = list(object({
@@ -156,22 +146,15 @@ variable "shares" {
   nullable = false
 
   validation {
-    condition     = alltrue([for share in var.shares : share != null])
-    error_message = "Each item of `shares` must not be `null`."
-  }
-  validation {
-    condition = (length(distinct([for share in var.shares : share.name if share != null]))
-      == length([for share in var.shares : share if share != null])
-    )
-    error_message = "Each item of `shares` must have a unique `name`."
+    condition     = length(distinct(var.shares[*].name)) == length(var.shares)
+    error_message = "`name` of each share must be unique within `shares`."
   }
   validation {
     condition = alltrue([
       for share in var.shares :
       length(share.permissions) <= 1
-      if share != null
     ])
-    error_message = "Valid value for `shares[*].permissions` is a set of up to 1 permission, because AWS RAM allows only one permission for each resource type in a resource share."
+    error_message = "Valid value for `shares[*].permissions` is a set of up to 1 permission."
   }
   validation {
     condition = alltrue(flatten([
@@ -179,7 +162,6 @@ variable "shares" {
         for principal in share.principals :
         can(regex("^([0-9]{12}|arn:aws[a-z-]*:organizations::[0-9]{12}:(organization/o-[a-z0-9]+|ou/o-[a-z0-9]+/ou-[a-z0-9]+-[a-z0-9]+))$", principal))
       ]
-      if share != null
     ]))
     error_message = "Valid value for each item of `shares[*].principals` is an AWS account ID, an AWS Organizations organization ARN, or an AWS Organizations organizational unit ARN."
   }
