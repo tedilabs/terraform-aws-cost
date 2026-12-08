@@ -33,7 +33,7 @@ output "emails" {
 }
 
 output "sns_topic" {
-  description = "The ARN of the Amazon SNS topic to notify."
+  description = "The ARN of the SNS topic to notify."
   value = one([
     for subscriber in aws_ce_anomaly_subscription.this.subscriber :
     subscriber.address
