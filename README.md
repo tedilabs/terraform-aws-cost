@@ -6,6 +6,7 @@
 
 Terraform module which creates cost related resources on AWS.
 
+- [billing-view](./modules/billing-view)
 - [cur-report](./modules/cur-report)
 - [elasticache-reserved-instance](./modules/elasticache-reserved-instance)
 - [rds-reserved-instance](./modules/rds-reserved-instance)
@@ -16,6 +17,8 @@ Terraform module which creates cost related resources on AWS.
 
 Terraform Modules from [this package](https://github.com/tedilabs/terraform-aws-cost) were written to manage the following AWS Services with Terraform.
 
+- **AWS Billing**
+  - Billing View
 - **AWS CUR (Cost and Usage Report)**
   - Report
 - **AWS ElastiCache**
@@ -27,6 +30,33 @@ Terraform Modules from [this package](https://github.com/tedilabs/terraform-aws-
 
 
 ## Usage
+
+### AWS Billing
+
+```tf
+module "billing_view" {
+  source  = "tedilabs/cost/aws//modules/billing-view"
+  version = "~> 0.4.0"
+
+  name        = "example-view"
+  description = "Cost management data of the workload accounts."
+
+
+  ## Filter
+  filter = {
+    linked_accounts = ["111111111111", "222222222222"]
+  }
+
+
+  ## Sharing
+  shares = [
+    {
+      name       = "finops"
+      principals = ["333333333333"]
+    },
+  ]
+}
+```
 
 ### AWS CUR (Cost and Usage Report)
 
@@ -80,6 +110,10 @@ module "elasticache_reserved_instance" {
 
 
 ## Examples
+
+### AWS Billing
+
+- [Billing View: Custom view of linked accounts shared with an account](./examples/billing-view-simple)
 
 ### AWS CUR (Cost and Usage Report)
 
