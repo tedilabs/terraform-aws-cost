@@ -1,4 +1,9 @@
 # Modules
+":floppy_disk: cost-anomaly-subscription":
+- changed-files:
+  - any-glob-to-any-file:
+    - modules/cost-anomaly-subscription/**/*
+
 ":floppy_disk: cur-report":
 - changed-files:
   - any-glob-to-any-file:
