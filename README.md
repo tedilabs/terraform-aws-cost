@@ -6,6 +6,7 @@
 
 Terraform module which creates cost related resources on AWS.
 
+- [budget](./modules/budget)
 - [cur-report](./modules/cur-report)
 - [elasticache-reserved-instance](./modules/elasticache-reserved-instance)
 - [rds-reserved-instance](./modules/rds-reserved-instance)
@@ -16,6 +17,9 @@ Terraform module which creates cost related resources on AWS.
 
 Terraform Modules from [this package](https://github.com/tedilabs/terraform-aws-cost) were written to manage the following AWS Services with Terraform.
 
+- **AWS Budgets**
+  - Budget (Cost / Usage / RI Utilization / RI Coverage / Savings Plans Utilization / Savings Plans Coverage)
+  - Budget Action
 - **AWS CUR (Cost and Usage Report)**
   - Report
 - **AWS ElastiCache**
@@ -27,6 +31,41 @@ Terraform Modules from [this package](https://github.com/tedilabs/terraform-aws-
 
 
 ## Usage
+
+### AWS Budgets
+
+```tf
+module "budget" {
+  source  = "tedilabs/cost/aws//modules/budget"
+  version = "~> 0.4.0"
+
+  name      = "example-monthly-cost"
+  type      = "COST"
+  time_unit = "MONTHLY"
+
+
+  ## Limit
+  limit = {
+    amount = 1000
+    unit   = "USD"
+  }
+
+
+  ## Notifications
+  notifications = [
+    {
+      type      = "ACTUAL"
+      threshold = 80
+      emails    = ["finops@example.com"]
+    },
+    {
+      type      = "FORECASTED"
+      threshold = 100
+      emails    = ["finops@example.com"]
+    },
+  ]
+}
+```
 
 ### AWS CUR (Cost and Usage Report)
 
@@ -80,6 +119,11 @@ module "elasticache_reserved_instance" {
 
 
 ## Examples
+
+### AWS Budgets
+
+- [Budget: Monthly cost budget with actual and forecasted notifications](./examples/budget-monthly-cost)
+- [Budget: Cost budget with a budget action to apply an IAM policy](./examples/budget-with-actions)
 
 ### AWS CUR (Cost and Usage Report)
 
