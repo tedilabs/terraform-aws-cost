@@ -159,10 +159,10 @@ locals {
 ###################################################
 
 module "execution_role" {
-  count = local.default_execution_role_enabled ? 1 : 0
-
   source  = "tedilabs/account/aws//modules/iam-role"
   version = "~> 0.34.0"
+
+  count = local.default_execution_role_enabled ? 1 : 0
 
   name = coalesce(
     var.default_execution_role.name,
